@@ -1,213 +1,149 @@
-"""
-SOAL 1: JARINGAN HEBB - PENGENALAN POLA X DAN NON-X
+print("=" * 70)
+print("JARINGAN HEBB UNTUK PENGENALAN POLA X DAN +")
+print("=" * 70)
 
-Deskripsi:
-- Membedakan 2 macam pola: bentuk X (diagonal) dan bentuk + (cross)
-- Input: Grid 5x5 dengan "#" bernilai 1, "." bernilai -1
-- Output: 1 output neuron dengan target +1 untuk kelas X, -1 untuk bukan X
-- Algoritma: Hebb Learning Rule
+# ============================================================================
+# 1. INPUT PATTERNS - VEKTOR INPUT DARI POLA
+# ============================================================================
+print("\n" + "=" * 70)
+print("LANGKAH 1: INPUT PATTERNS - VEKTOR INPUT DARI POLA")
+print("=" * 70 + "\nKonversi: # = 1, . = -1")
 
-Cara Kerja:
-1. Inisialisasi bobot w=0 dan bias b=0
-2. Training: untuk setiap pola
-   - w = w + x * t (x=input, t=target)
-   - b = b + t
-3. Testing: 
-   - y_in = b + Σ(x_i * w_i)
-   - y = 1 jika y_in > 0, else -1
+pola_x = [['#', '.', '.', '.', '#'], ['.', '#', '.', '#', '.'], 
+          ['.', '.', '#', '.', '.'], ['.', '#', '.', '#', '.'], 
+          ['#', '.', '.', '.', '#']]
+pola_plus = [['.', '.', '#', '.', '.'], ['.', '.', '#', '.', '.'], 
+             ['#', '#', '#', '#', '#'], ['.', '.', '#', '.', '.'], 
+             ['.', '.', '#', '.', '.']]
 
-Cara Menjalankan:
-    python soal1_hebb.py
-"""
+P_x, P_plus = [[1 if px == '#' else -1 for row in p for px in row] for p in [pola_x, pola_plus]]
+t_x, t_plus = 1, -1
 
-import numpy as np
+print("\nPola X:")
+for b in pola_x: print("  " + " ".join(b))
+print(f"\nVektor Input P(X) = {P_x}\nTarget t(X) = {t_x}")
 
+print("\n" + "-" * 70 + "\nPola +:")
+for b in pola_plus: print("  " + " ".join(b))
+print(f"\nVektor Input P(+) = {P_plus}\nTarget t(+) = {t_plus}")
 
-def print_pattern(pattern, name):
-    """
-    Menampilkan pola dalam bentuk grid 5x5
-    
-    Args:
-        pattern: numpy array dengan nilai 1 atau -1
-        name: nama pola untuk ditampilkan
-    """
-    print(f"\n{name}:")
-    pattern_2d = pattern.reshape(5, 5)
-    for row in pattern_2d:
-        print(' '.join(['#' if x == 1 else '.' for x in row]))
+# ============================================================================
+# 2. DELTA Wi = Pi(x) * t - HITUNG PERUBAHAN BOBOT
+# ============================================================================
+print("\n" + "=" * 70)
+print("LANGKAH 2: HITUNG ΔWi = Pi(x) * t")
+print("=" * 70)
 
+deltaW_x, deltaW_plus = [[p * t for p in P] for P, t in [(P_x, t_x), (P_plus, t_plus)]]
 
-def train_hebb(patterns, targets):
-    """
-    Melatih jaringan Hebb dengan rule: w = w + x*t, b = b + t
-    
-    Args:
-        patterns: list of numpy arrays (input patterns)
-        targets: list of integers (target outputs: 1 or -1)
-    
-    Returns:
-        weights: numpy array (bobot akhir)
-        bias: float (bias akhir)
-    """
-    n_inputs = len(patterns[0])
-    weights = np.zeros(n_inputs)  # Inisialisasi bobot = 0
-    bias = 0                       # Inisialisasi bias = 0
-    
-    print("\n" + "="*60)
-    print("PROSES TRAINING JARINGAN HEBB")
-    print("="*60)
-    print("\nRule: w_new = w_old + (x * t)")
-    print("      b_new = b_old + t")
-    
-    for i, (pattern, target) in enumerate(zip(patterns, targets)):
-        print(f"\n--- Iterasi {i+1} ---")
-        print(f"Target: {target}")
-        
-        # Hebb Learning Rule
-        weights_before = weights.copy()
-        bias_before = bias
-        
-        # Update weights: w = w + x * t
-        weights += pattern * target
-        
-        # Update bias: b = b + t
-        bias += target
-        
-        print(f"Bias: {bias_before} + {target} = {bias}")
-        print(f"Bobot diupdate untuk 25 input (contoh 5 pertama):")
-        print(f"  Sebelum: {weights_before[:5]}")
-        print(f"  Sesudah: {weights[:5]}")
-    
-    print("\n" + "="*60)
-    print("HASIL TRAINING")
-    print("="*60)
-    print(f"Bias akhir: {bias}")
-    print(f"Bobot akhir (5 pertama dari 25): {weights[:5]}")
-    print(f"Bobot akhir (5 terakhir dari 25): {weights[-5:]}")
-    
-    return weights, bias
+print(f"\nUntuk Pola X (t = {t_x}):\nΔW(X) = P(X) * t(X) = {deltaW_x}")
+print(f"\nUntuk Pola + (t = {t_plus}):\nΔW(+) = P(+) * t(+) = {deltaW_plus}")
 
+# ============================================================================
+# 3. PROSES TRAINING - W_NEW (SEMUA POLA)
+# ============================================================================
+print("\n" + "=" * 70)
+print("LANGKAH 3: PROSES TRAINING - W_NEW")
+print("=" * 70 + "\nW_new = W_old + ΔW(X) + ΔW(+)")
 
-def test_hebb(pattern, weights, bias, name):
-    """
-    Menguji jaringan Hebb pada pola tertentu
-    
-    Args:
-        pattern: numpy array (input pattern)
-        weights: numpy array (bobot hasil training)
-        bias: float (bias hasil training)
-        name: string (nama test untuk display)
-    
-    Returns:
-        y: output klasifikasi (1 atau -1)
-    """
-    # Hitung y_in = b + sum(x_i * w_i)
-    y_in = bias + np.dot(pattern, weights)
-    
-    # Fungsi aktivasi
-    if y_in > 0:
-        y = 1
-    elif y_in < 0:
-        y = -1
-    else:
-        y = 0
-    
-    print(f"\n{name}:")
-    print(f"  y_in = bias + Σ(x_i * w_i)")
-    print(f"  y_in = {bias} + {np.dot(pattern, weights):.2f}")
-    print(f"  y_in = {y_in:.2f}")
-    print(f"  Output y = {y}")
-    
-    if y == 1:
-        print(f"  → Klasifikasi: KELAS X (diagonal)")
-    elif y == -1:
-        print(f"  → Klasifikasi: KELAS BUKAN X (non-diagonal)")
-    else:
-        print(f"  → Klasifikasi: TIDAK TERDEFINISI")
-    
-    return y
+n = len(P_x)
+W_old = [0] * n
+W_new = [deltaW_x[i] + deltaW_plus[i] for i in range(n)]
 
+print(f"\nW_old (inisialisasi) = {W_old}\n\nPerhitungan W_new untuk semua pola (i = 1 sampai {n}):")
+print("-" * 70)
+for i in range(n):
+    print(f"W{i+1} = {W_old[i]:2} + {deltaW_x[i]:2} + {deltaW_plus[i]:2} = {W_new[i]:2}")
+print(f"\nW_new (final) = {W_new}")
 
-def main():
-    """Fungsi utama untuk menjalankan program"""
-    
-    print("="*60)
-    print("SOAL 1: JARINGAN HEBB - PENGENALAN POLA")
-    print("="*60)
-    
-    # ========================================
-    # DEFINISI POLA
-    # ========================================
-    
-    # Pola 1: Bentuk X (diagonal)
-    # Target: +1 (kelas X)
-    pola1 = np.array([
-        1, -1, -1, -1,  1,   # # . . . #
-       -1,  1, -1,  1, -1,   # . # . # .
-       -1, -1,  1, -1, -1,   # . . # . .
-       -1,  1, -1,  1, -1,   # . # . # .
-        1, -1, -1, -1,  1    # # . . . #
-    ])
-    
-    # Pola 2: Bentuk + (cross/silang)
-    # Target: -1 (kelas bukan X)
-    pola2 = np.array([
-       -1, -1,  1, -1, -1,   # . . # . .
-       -1, -1,  1, -1, -1,   # . . # . .
-        1,  1,  1,  1,  1,   # # # # # #
-       -1, -1,  1, -1, -1,   # . . # . .
-       -1, -1,  1, -1, -1    # . . # . .
-    ])
-    
-    # Tampilkan pola
-    print("\nINPUT PATTERNS:")
-    print_pattern(pola1, "Pola 1 - Bentuk X (Target: +1)")
-    print_pattern(pola2, "Pola 2 - Bentuk + (Target: -1)")
-    
-    # ========================================
-    # TRAINING
-    # ========================================
-    
-    patterns = [pola1, pola2]
-    targets = [1, -1]
-    
-    weights, bias = train_hebb(patterns, targets)
-    
-    # ========================================
-    # TESTING
-    # ========================================
-    
-    print("\n" + "="*60)
-    print("TESTING JARINGAN HEBB")
-    print("="*60)
-    
-    result1 = test_hebb(pola1, weights, bias, "Test dengan Pola 1 (X)")
-    result2 = test_hebb(pola2, weights, bias, "Test dengan Pola 2 (+)")
-    
-    # ========================================
-    # KESIMPULAN
-    # ========================================
-    
-    print("\n" + "="*60)
-    print("KESIMPULAN")
-    print("="*60)
-    
-    success = (result1 == 1 and result2 == -1)
-    
-    if success:
-        print("\n✓ Jaringan Hebb BERHASIL membedakan kedua pola!")
-        print("  - Pola X (diagonal) terklasifikasi dengan benar: +1")
-        print("  - Pola + (cross) terklasifikasi dengan benar: -1")
-    else:
-        print("\n✗ Jaringan Hebb gagal membedakan pola")
-    
-    print("\nPenjelasan:")
-    print("- Jaringan Hebb belajar dari 2 pola dengan target berbeda")
-    print("- Bobot mencerminkan korelasi antara posisi pixel dan kelas")
-    print("- Pixel yang aktif (#=1) pada pola X memiliki bobot positif")
-    print("- Pixel yang aktif pada pola + memiliki bobot negatif")
-    print("="*60)
+# ============================================================================
+# 4. DELTA B = t (ATAS DAN BAWAH)
+# ============================================================================
+print("\n" + "=" * 70)
+print("LANGKAH 4: HITUNG ΔB = t")
+print("=" * 70)
 
+deltaB_x, deltaB_plus = t_x, t_plus
+print(f"\nUntuk Pola X: ΔB(X) = t(X) = {deltaB_x}\nUntuk Pola +: ΔB(+) = t(+) = {deltaB_plus}")
 
-if __name__ == "__main__":
-    main()
+# ============================================================================
+# 5. B_NEW (GANTI t DENGAN DELTA B)
+# ============================================================================
+print("\n" + "=" * 70)
+print("LANGKAH 5: HITUNG B_NEW")
+print("=" * 70 + "\nB_new = B_old + ΔB(X) + ΔB(+)")
+
+B_old, B_new = 0, deltaB_x + deltaB_plus
+print(f"\nB_old (inisialisasi) = {B_old}\nB_new = {B_old} + {deltaB_x} + {deltaB_plus} = {B_new}")
+
+# ============================================================================
+# 6. TESTING JARINGAN - RUMUS NET (B DI BELAKANG)
+# ============================================================================
+print("\n" + "=" * 70)
+print("LANGKAH 6: TESTING JARINGAN")
+print("=" * 70 + "\nRumus: net = Σ(Pi * Wi) + B")
+
+hitung_net = lambda P, W, B: (sum(p * w for p, w in zip(P, W)), sum(p * w for p, w in zip(P, W)) + B)
+
+print("\n" + "-" * 70 + "\nTESTING POLA X:\n" + "-" * 70)
+sum_x, net_x = hitung_net(P_x, W_new, B_new)
+print(f"Σ(Pi * Wi) = {sum_x}\nnet(X) = {sum_x} + {B_new} = {net_x}")
+
+print("\n" + "-" * 70 + "\nTESTING POLA +:\n" + "-" * 70)
+sum_plus, net_plus = hitung_net(P_plus, W_new, B_new)
+print(f"Σ(Pi * Wi) = {sum_plus}\nnet(+) = {sum_plus} + {B_new} = {net_plus}")
+
+# ============================================================================
+# 7. FUNGSI AKTIVASI
+# ============================================================================
+print("\n" + "=" * 70)
+print("LANGKAH 7: FUNGSI AKTIVASI")
+print("=" * 70)
+print("f(n) = 1,  jika n >= 0")
+print("f(n) = -1, jika n < 0")
+
+def fungsi_aktivasi(net):
+    """Fungsi aktivasi bipolar"""
+    return 1 if net >= 0 else -1
+
+# Output pola X
+output_x = fungsi_aktivasi(net_x)
+print(f"\nPola X:")
+print(f"  net(X) = {net_x}")
+print(f"  f(net) = {output_x} (karena {net_x} {'>=': <2} 0)")
+
+# Output pola +
+output_plus = fungsi_aktivasi(net_plus)
+print(f"\nPola +:")
+print(f"  net(+) = {net_plus}")
+print(f"  f(net) = {output_plus} (karena {net_plus} {'>=': <2} 0)" if net_plus >= 0 else f"  f(net) = {output_plus} (karena {net_plus} < 0)")
+
+# ============================================================================
+# 8. KESIMPULAN
+# ============================================================================
+print("\n" + "=" * 70)
+print("LANGKAH 8: KESIMPULAN")
+print("=" * 70)
+
+print("\nRINGKASAN HASIL:")
+print("-" * 70)
+print(f"{'Pola':<10} {'Target':<10} {'Output':<10} {'Status':<15}")
+print("-" * 70)
+print(f"{'X':<10} {t_x:<10} {output_x:<10} {'✓ BENAR' if output_x == t_x else '✗ SALAH':<15}")
+print(f"{'+':<10} {t_plus:<10} {output_plus:<10} {'✓ BENAR' if output_plus == t_plus else '✗ SALAH':<15}")
+print("-" * 70)
+
+print("\nKESIMPULAN AKHIR:")
+if output_x == t_x and output_plus == t_plus:
+    print("✓ BERHASIL: Jaringan Hebb dapat membedakan pola X dan + dengan benar")
+    print("✓ Semua output sesuai dengan target yang diharapkan")
+else:
+    print("✗ GAGAL: Jaringan Hebb tidak dapat membedakan pola dengan benar")
+    if output_x != t_x:
+        print(f"  - Pola X salah: output {output_x}, seharusnya {t_x}")
+    if output_plus != t_plus:
+        print(f"  - Pola + salah: output {output_plus}, seharusnya {t_plus}")
+
+print("\n" + "=" * 70)
+print("SELESAI")
+print("=" * 70)
